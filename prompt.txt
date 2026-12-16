@@ -1,0 +1,48 @@
+Gym Log — Application Blueprint
+1. App Type & Purpose
+
+    App Type: Full-stack web application built with Python and Django, backed by a relational database (SQLite for local development, PostgreSQL for production deployment) and openpyxl for Excel report exports.
+
+    Purpose & Problem Solved: Replaces manual paper notebooks or fragile spreadsheets with a centralized, accessible web dashboard where a gym owner can reliably track member registrations, monitor remaining membership days, track unpaid fee balances in Rs, and view real-time totals of active members and pending payments.
+
+2. Core Features
+
+    Member Registration & Profile Management: Add new gym members with their full name, contact information (phone/email), total membership duration purchased (in days), remaining membership days, and remaining fee balance (in Rs).
+
+    Membership Duration & Balance Updates: Edit existing member records to decrement remaining membership days, record partial or full Rs payments, or renew/extend memberships.
+
+    Search & Filtering: Quickly look up individual members by name or contact info, or filter members by expiring memberships and pending Rs balances.
+
+    Member Removal: Delete inactive or departed members from the database cleanly.
+
+    Live Gym-Wide Summary Metrics: Automatically calculate and display key totals across all records, including Total Members and Total Money Remaining to Claim (Rs).
+
+    Excel Report Export (openpyxl): Generate and download a styled .xlsx spreadsheet snapshot of the member log and pending balances for offline recordkeeping.
+
+    Owner Authentication: Restrict access via Django's built-in login system so only the authorized gym owner can view, add, or modify member and financial records.
+
+3. User Flow
+
+    Authentication: The gym owner navigates to the website and logs in with their admin/owner credentials.
+
+    Dashboard Overview: Upon logging in, the owner lands on the main dashboard displaying high-level totals (Total Members and Total Money Remaining in Rs) alongside a searchable table of registered members.
+
+    Adding a Member: When a new client joins, the owner clicks Add Member, fills out the form (name, contact info, total days, remaining days, remaining Rs), and submits it to save the record to the database.
+
+    Daily Management & Updates: As days pass or members make payments, the owner selects a member from the list to update their remaining days, reduce their remaining Rs balance, or delete the record if they leave.
+
+    Reviewing Totals & Exporting: The dashboard automatically updates the gym-wide member count and total pending Rs after every change, and the owner can click Export to Excel at any time to download a formatted .xlsx report.
+
+4. Page Structure
+
+    Login Page: Authenticates the gym owner before granting access to member records and financial totals.
+
+    Dashboard / Member Log Page: Serves as the home screen displaying summary cards (Total Members and Total Remaining Rs) above a searchable, filterable table of all gym members.
+
+    Add Member Page: Provides a clean input form to register a new member's contact details, membership duration in days, and initial remaining fee balance in Rs.
+
+    Edit / Update Member Page: Allows the owner to modify a specific member's contact info, update remaining membership days, record Rs payments, or renew a plan.
+
+    Delete Confirmation Page: Prompts the owner to confirm before permanently removing a member record from the database.
+
+    Excel Export Action / Download Endpoint: Generates a styled .xlsx file via openpyxl and triggers a direct file download for the owner.
