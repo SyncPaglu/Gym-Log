@@ -22,8 +22,8 @@
       </div>
       <div class="owner-controls">
         <img src="{% static 'members/img/lock.svg' %}" alt="">
-        <span>Owner workspace</span>
-        <span class="logout-icon"><img src="{% static 'members/img/logout.svg' %}" alt=""></span>
+        <span class="workspace-label">Owner workspace</span>
+        <span class="logout-icon"><img src="{% static 'members/img/logout.svg' %}" alt=""><span>Log out</span></span>
       </div>
     </header>
 
@@ -35,7 +35,7 @@
           <span>Edit member</span>
         </nav>
         <h1>Edit member</h1>
-        <p>Update {{ object.name }}’s contact information, current plan, or remaining fee.</p>
+        <p>Update {{ object.name }}’s contact details, plan, or payment information.</p>
       </div>
 
       <div class="form-layout">
@@ -58,7 +58,7 @@
           <div class="form-section membership-details">
             <div class="section-heading">
               <span class="section-icon"><img src="{% static 'members/img/calendar.svg' %}" alt=""></span>
-              <div><h2>Membership plan and fees</h2><p>Update the plan when renewing, or adjust days and fees remaining.</p></div>
+              <div><h2>Membership plan and fees</h2><p>Plan price, remaining days, and amount are calculated automatically.</p></div>
             </div>
             <div class="field-group">
               <label>Membership plan</label>
@@ -71,13 +71,23 @@
             <div class="membership-fields">
               <div class="field-group">
                 <label>Remaining days</label>
-                <div class="preview-input"> {{ object.remaining_days }} <span>days</span></div>
-                <p class="field-help">Cannot exceed the selected plan’s length</p>
+                <div class="preview-input">{{ object.remaining_days }} <span>days</span></div>
+                <p class="field-help">Calculated automatically from the plan end date.</p>
               </div>
               <div class="field-group">
-                <label>Remaining fee</label>
-                <div class="preview-input">Rs {{ object.remaining_fee|floatformat:0 }}</div>
-                <p class="field-help">Use 0 if paid in full</p>
+                <label>Total fee</label>
+                <div class="preview-input">Rs {{ object.total_fee|floatformat:0 }}</div>
+              </div>
+            </div>
+            <div class="membership-fields">
+              <div class="field-group">
+                <label>Paid amount</label>
+                <div class="preview-input">Rs {{ object.paid_amount|floatformat:0 }}</div>
+                <p class="field-help">Payment method: {{ object.get_payment_method_display|default:"Not recorded" }}</p>
+              </div>
+              <div class="field-group">
+                <label>Remaining amount</label>
+                <div class="preview-input">Rs {{ object.remaining_amount|floatformat:0 }}</div>
               </div>
             </div>
           </div>
@@ -100,7 +110,7 @@
             </div>
             <div class="snapshot-metrics">
               <div><strong>{{ object.remaining_days }}</strong><span>Days remaining</span></div>
-              <div><strong>Rs {{ object.remaining_fee|floatformat:0 }}</strong><span>Remaining fee</span></div>
+              <div><strong>Rs {{ object.remaining_amount|floatformat:0 }}</strong><span>Remaining amount</span></div>
               <div><strong>{{ object.plans_taken }}</strong><span>Plans taken</span></div>
             </div>
           </section>
@@ -137,7 +147,7 @@
         </div>
         <div class="delete-copy">
           <h1 id="delete-title">Delete this member?</h1>
-          <p>This permanently removes {{ object.name }}, including their membership history and remaining fee. This cannot be undone.</p>
+          <p>This permanently removes {{ object.name }}, including their membership history and payment details. This cannot be undone.</p>
         </div>
         <div class="deleted-member-summary">
           <div>
@@ -146,8 +156,8 @@
             <span>{{ object.phone }}</span>
           </div>
           <div class="deleted-balance">
-            <strong>Rs {{ object.remaining_fee|floatformat:0 }}</strong>
-            <span>Remaining fee</span>
+            <strong>Rs {{ object.remaining_amount|floatformat:0 }}</strong>
+            <span>Remaining amount</span>
           </div>
         </div>
         <div class="dialog-divider"></div>

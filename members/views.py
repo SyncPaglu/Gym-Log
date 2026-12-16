@@ -1,11 +1,14 @@
 import io
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
-from django.db.models import Q, Sum
+from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum
 from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
@@ -17,8 +20,15 @@ EXPIRING_WITHIN_DAYS = 7
 
 
 @staff_member_required(login_url="admin:login")
+@never_cache
 def dashboard(request):
-    members = Member.objects.all().order_by("name", "pk")
+    today = timezone.localdate()
+    members = Member.objects.annotate(
+        balance_due=ExpressionWrapper(
+            F("total_fee") - F("paid_amount"),
+            output_field=DecimalField(max_digits=10, decimal_places=2),
+        )
+    ).order_by("name", "pk")
     query = request.GET.get("q", "").strip()
     current_filter = request.GET.get("filter", "all")
 
@@ -32,31 +42,42 @@ def dashboard(request):
     if current_filter == "expiring":
         members = members.filter(
             is_active=True,
-            remaining_days__gt=0,
-            remaining_days__lte=EXPIRING_WITHIN_DAYS,
+            membership_ends_at__gt=today,
+            membership_ends_at__lte=today
+            + timedelta(days=EXPIRING_WITHIN_DAYS),
         )
     elif current_filter == "pending":
-        members = members.filter(remaining_fee__gt=0)
+        members = members.filter(balance_due__gt=0)
+    elif current_filter == "paid":
+        members = members.filter(total_fee__gt=0, balance_due=0)
     else:
         current_filter = "all"
 
     paginator = Paginator(members, PAGE_SIZE)
     page_obj = paginator.get_page(request.GET.get("page"))
 
-    all_members = Member.objects.all()
+    all_members = Member.objects.annotate(
+        balance_due=ExpressionWrapper(
+            F("total_fee") - F("paid_amount"),
+            output_field=DecimalField(max_digits=10, decimal_places=2),
+        )
+    )
     summary = all_members.aggregate(
-        total_fees=Sum("remaining_fee"),
+        total_fees=Sum("balance_due"),
         memberships_taken=Sum("plans_taken"),
     )
     total_members = all_members.count()
-    active_members = all_members.filter(is_active=True, remaining_days__gt=0).count()
+    active_members = all_members.filter(
+        is_active=True,
+        membership_ends_at__gt=today,
+    ).count()
     expired_members = total_members - active_members
     expiring_members = all_members.filter(
         is_active=True,
-        remaining_days__gt=0,
-        remaining_days__lte=EXPIRING_WITHIN_DAYS,
+        membership_ends_at__gt=today,
+        membership_ends_at__lte=today + timedelta(days=EXPIRING_WITHIN_DAYS),
     ).count()
-    unpaid_memberships = all_members.filter(remaining_fee__gt=0).count()
+    unpaid_memberships = all_members.filter(balance_due__gt=0).count()
 
     return render(
         request,
@@ -77,6 +98,7 @@ def dashboard(request):
     )
 
 
+@never_cache
 @staff_member_required(login_url="admin:login")
 def export_members(request):
     workbook = Workbook()
@@ -89,7 +111,10 @@ def export_members(request):
             "Contact no.",
             "Plan duration",
             "Days left",
-            "Remaining fee (Rs)",
+            "Total fee (Rs)",
+            "Paid amount (Rs)",
+            "Payment method",
+            "Remaining amount (Rs)",
             "Plans taken",
             "Status",
         ]
@@ -107,7 +132,10 @@ def export_members(request):
                 member.phone,
                 member.plan_duration,
                 member.remaining_days,
-                float(member.remaining_fee),
+                float(member.total_fee),
+                float(member.paid_amount),
+                member.get_payment_method_display() or "",
+                float(member.remaining_amount),
                 member.plans_taken,
                 member.membership_status,
             ]
@@ -131,3 +159,7 @@ def export_members(request):
     )
     response["Content-Disposition"] = 'attachment; filename="gym-members.xlsx"'
     return response
+
+
+def admin_index(request):
+    return redirect("dashboard")

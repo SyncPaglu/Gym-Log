@@ -106,17 +106,42 @@ a {
   height: 16px;
 }
 
-.owner-controls a,
+.logout-form,
 .logout-icon {
-  display: grid;
-  place-items: center;
+  margin: 0;
+}
+
+.owner-controls .logout-link,
+.logout-icon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   padding: 8px;
 }
 
-.owner-controls a img,
+.owner-controls .logout-link img,
 .logout-icon img {
   width: 19px;
   height: 19px;
+}
+
+.owner-controls .logout-link {
+  border: 0;
+  background: transparent;
+  color: #5f566c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.owner-controls .logout-link:hover {
+  color: #593a96;
+}
+
+.owner-controls .logout-link:focus-visible {
+  outline: 2px solid #6745a8;
+  outline-offset: 2px;
 }
 
 .form-workspace {
@@ -383,6 +408,69 @@ a {
   color: #211a2d;
   font: inherit;
   font-size: 14px;
+}
+
+.input-with-suffix input[type="number"],
+.input-with-prefix input[type="number"] {
+  height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.input-with-prefix input:disabled {
+  color: #5f566c;
+  opacity: 1;
+  -webkit-text-fill-color: #5f566c;
+}
+
+.remaining-days-display output {
+  flex: 1;
+  color: #211a2d;
+  font-size: 14px;
+}
+
+.payment-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.payment-option {
+  position: relative;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid #e4ddec;
+  border-radius: 8px;
+  background: #fdfbff;
+  color: #211a2d;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.payment-option:has(input:checked) {
+  border-color: #a482d0;
+  background: #ede6f8;
+  color: #593a96;
+  font-weight: 600;
+}
+
+.payment-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.payment-option:has(input:focus-visible) {
+  outline: 3px solid #a68bd4;
+  outline-offset: 2px;
 }
 
 .input-with-suffix span,
@@ -848,7 +936,7 @@ a {
     gap: 6px;
   }
 
-  .owner-controls > span {
+  .owner-controls > .workspace-label {
     display: none;
   }
 

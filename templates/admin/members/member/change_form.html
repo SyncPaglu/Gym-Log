@@ -22,10 +22,14 @@
     </div>
     <div class="owner-controls">
       <img src="{% static 'members/img/lock.svg' %}" alt="">
-      <span>Owner workspace</span>
-      <a href="{% url 'admin:logout' %}" aria-label="Sign out">
-        <img src="{% static 'members/img/logout.svg' %}" alt="">
-      </a>
+      <span class="workspace-label">Owner workspace</span>
+      <form class="logout-form" action="{% url 'admin:logout' %}" method="post">
+        {% csrf_token %}
+        <button class="logout-link" type="submit">
+          <img src="{% static 'members/img/logout.svg' %}" alt="">
+          <span>Log out</span>
+        </button>
+      </form>
     </div>
   </header>
 
@@ -42,15 +46,21 @@
       <h1>{% if add %}Add member{% else %}Edit member{% endif %}</h1>
       <p>
         {% if add %}
-          Register a member, choose a plan, and record any remaining fees.
+          Register a member, choose a plan, and record the payment.
         {% else %}
-          Update {{ original.name }}’s contact information, current plan, or remaining fee.
+          Update {{ original.name }}’s contact details, plan, or payment information.
         {% endif %}
       </p>
     </div>
 
     <div class="form-layout">
-      <form class="member-form-card" method="post" id="{{ opts.model_name }}_form" novalidate>
+      <form
+        class="member-form-card"
+        method="post"
+        id="{{ opts.model_name }}_form"
+        data-current-plan="{{ adminform.form.instance.plan_duration }}"
+        data-current-days="{{ adminform.form.instance.remaining_days }}"
+        novalidate>
         {% csrf_token %}
         {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
         {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
@@ -90,7 +100,7 @@
                   {% for error in form.phone.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                 </div>
                 <div class="field-group">
-                  <label for="{{ form.email.id_for_label }}">Email address</label>
+                  <label for="{{ form.email.id_for_label }}">Email address (optional)</label>
                   {{ form.email }}
                   {% for error in form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                 </div>
@@ -105,7 +115,7 @@
               </span>
               <div>
                 <h2>Membership plan and fees</h2>
-                <p>{% if add %}Choose a plan, then enter the days and fees remaining.{% else %}Update the plan when renewing, or adjust days and fees remaining.{% endif %}</p>
+                <p>Choose a plan to update its price and membership duration automatically.</p>
               </div>
             </div>
 
@@ -129,22 +139,53 @@
 
             <div class="membership-fields">
               <div class="field-group">
-                <label for="{{ form.remaining_days.id_for_label }}">Remaining days</label>
-                <div class="input-with-suffix">
-                  {{ form.remaining_days }}
+                <label>Remaining days</label>
+                <div class="input-with-suffix remaining-days-display">
+                  <output id="remaining-days">{{ adminform.form.instance.remaining_days }}</output>
                   <span>days</span>
                 </div>
-                <p class="field-help">Cannot exceed the selected plan’s length</p>
-                {% for error in form.remaining_days.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                <p class="field-help">Calculated automatically from today and the selected plan.</p>
               </div>
               <div class="field-group">
-                <label for="{{ form.remaining_fee.id_for_label }}">Remaining fee</label>
+                <label for="{{ form.total_fee.id_for_label }}">Total fee</label>
                 <div class="input-with-prefix">
                   <span>Rs</span>
-                  {{ form.remaining_fee }}
+                  {{ form.total_fee }}
                 </div>
-                <p class="field-help">Use 0 if paid in full</p>
-                {% for error in form.remaining_fee.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                {% for error in form.total_fee.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+              </div>
+            </div>
+            <div class="field-group payment-method-group">
+              <label>Payment method</label>
+              <div class="payment-options">
+                {% for choice in form.payment_method %}
+                  {% if choice.data.value %}
+                    <label class="payment-option">
+                      {{ choice.tag }}
+                      <span>{{ choice.choice_label }}</span>
+                    </label>
+                  {% endif %}
+                {% endfor %}
+              </div>
+              {% for error in form.payment_method.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="membership-fields">
+              <div class="field-group">
+                <label for="{{ form.paid_amount.id_for_label }}">Paid amount</label>
+                <div class="input-with-prefix">
+                  <span>Rs</span>
+                  {{ form.paid_amount }}
+                </div>
+                <p class="field-help">Enter the total amount paid for this plan.</p>
+                {% for error in form.paid_amount.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+              </div>
+              <div class="field-group">
+                <label for="{{ form.remaining_amount.id_for_label }}">Remaining amount</label>
+                <div class="input-with-prefix">
+                  <span>Rs</span>
+                  {{ form.remaining_amount }}
+                </div>
+                <p class="field-help">Automatically calculated: total fee minus paid amount.</p>
               </div>
             </div>
           </section>
@@ -193,14 +234,14 @@
               <span class="guide-step">01</span>
               <div>
                 <h3>Membership duration</h3>
-                <p>Choose 3 months, 6 months, or 1 year. Enter the days remaining in that plan.</p>
+                <p>Choose a plan. Its price and remaining days are calculated automatically.</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="guide-step">02</span>
               <div>
-                <h3>Outstanding fees</h3>
-                <p>Enter only the unpaid amount, not the full membership price.</p>
+                <h3>Payment tracking</h3>
+                <p>Record the amount paid and payment method; the remaining amount updates automatically.</p>
               </div>
             </div>
           </section>
@@ -222,7 +263,7 @@
             </div>
             <div class="snapshot-metrics">
               <div><strong>{{ original.remaining_days }}</strong><span>Days remaining</span></div>
-              <div><strong>Rs {{ original.remaining_fee|floatformat:0 }}</strong><span>Remaining fee</span></div>
+              <div><strong>Rs {{ original.remaining_amount|floatformat:0 }}</strong><span>Remaining amount</span></div>
               <div><strong>{{ original.plans_taken }}</strong><span>Plans taken</span></div>
             </div>
           </section>
@@ -234,15 +275,15 @@
             <div class="guide-item">
               <span class="guide-step">01</span>
               <div>
-                <h3>Record a payment</h3>
-                <p>Subtract the amount paid from the fee balance.</p>
+                <h3>Update payment details</h3>
+                <p>Keep the total amount paid for this plan up to date; the remaining amount is calculated.</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="guide-step">02</span>
               <div>
                 <h3>Renew a membership</h3>
-                <p>Select the new plan and update the remaining days for the new term.</p>
+                <p>Select a new plan to reset the price and remaining days for the new term.</p>
               </div>
             </div>
           </section>
@@ -250,5 +291,6 @@
       </aside>
     </div>
   </main>
+<script src="{% static 'members/member-forms.js' %}" defer></script>
 </body>
 </html>

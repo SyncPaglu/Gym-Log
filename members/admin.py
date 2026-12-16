@@ -16,8 +16,9 @@ class MemberAdmin(admin.ModelAdmin):
         "phone",
         "email",
         "plan_duration",
-        "remaining_days",
-        "remaining_fee",
+        "total_fee",
+        "paid_amount",
+        "payment_method",
     )
     list_display = (
         "name",
@@ -25,7 +26,10 @@ class MemberAdmin(admin.ModelAdmin):
         "phone",
         "plan_duration",
         "remaining_days",
-        "remaining_fee",
+        "total_fee",
+        "paid_amount",
+        "payment_method",
+        "remaining_amount",
         "plans_taken",
         "is_active",
     )
