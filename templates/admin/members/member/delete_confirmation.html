@@ -1,0 +1,166 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete member | Sync Gym</title>
+  <link rel="stylesheet" href="{% static 'members/member-forms.css' %}">
+</head>
+<body class="delete-page">
+  <div class="delete-background" aria-hidden="true">
+    <header class="topbar">
+      <div class="brand-nav">
+        <a class="brand" href="{% url 'dashboard' %}">
+          <span class="brand-mark"><img src="{% static 'members/img/barbell.svg' %}" alt=""></span>
+          <span>Sync Gym</span>
+        </a>
+        <a class="nav-current" href="{% url 'dashboard' %}">
+          <img src="{% static 'members/img/grid.svg' %}" alt="">
+          Member log
+        </a>
+      </div>
+      <div class="owner-controls">
+        <img src="{% static 'members/img/lock.svg' %}" alt="">
+        <span>Owner workspace</span>
+        <span class="logout-icon"><img src="{% static 'members/img/logout.svg' %}" alt=""></span>
+      </div>
+    </header>
+
+    <main class="form-workspace">
+      <div class="form-heading">
+        <nav class="breadcrumbs">
+          <span><img src="{% static 'members/img/back.svg' %}" alt=""> Member log</span>
+          <img class="breadcrumb-separator" src="{% static 'members/img/separator.svg' %}" alt="">
+          <span>Edit member</span>
+        </nav>
+        <h1>Edit member</h1>
+        <p>Update {{ object.name }}’s contact information, current plan, or remaining fee.</p>
+      </div>
+
+      <div class="form-layout">
+        <section class="member-form-card preview-card">
+          <div class="form-section member-details">
+            <div class="section-heading">
+              <span class="section-icon"><img src="{% static 'members/img/user.svg' %}" alt=""></span>
+              <div><h2>Member details</h2><p>Enter the member’s name and contact details.</p></div>
+            </div>
+            <div class="field-group"><label>Full name</label><div class="preview-input">{{ object.name }}</div></div>
+            <div class="contact-section">
+              <p class="section-eyebrow">CONTACT DETAILS</p>
+              <div class="contact-fields">
+                <div class="field-group"><label>Contact number</label><div class="preview-input">{{ object.phone }}</div></div>
+                <div class="field-group"><label>Email address</label><div class="preview-input">{{ object.email }}</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="section-divider"></div>
+          <div class="form-section membership-details">
+            <div class="section-heading">
+              <span class="section-icon"><img src="{% static 'members/img/calendar.svg' %}" alt=""></span>
+              <div><h2>Membership plan and fees</h2><p>Update the plan when renewing, or adjust days and fees remaining.</p></div>
+            </div>
+            <div class="field-group">
+              <label>Membership plan</label>
+              <div class="plan-options preview-plans">
+                <span class="plan-option {% if object.plan_duration == '3 months' %}is-selected{% endif %}">3 months</span>
+                <span class="plan-option {% if object.plan_duration == '6 months' %}is-selected{% endif %}">6 months</span>
+                <span class="plan-option {% if object.plan_duration == '1 year' %}is-selected{% endif %}">1 year</span>
+              </div>
+            </div>
+            <div class="membership-fields">
+              <div class="field-group">
+                <label>Remaining days</label>
+                <div class="preview-input"> {{ object.remaining_days }} <span>days</span></div>
+                <p class="field-help">Cannot exceed the selected plan’s length</p>
+              </div>
+              <div class="field-group">
+                <label>Remaining fee</label>
+                <div class="preview-input">Rs {{ object.remaining_fee|floatformat:0 }}</div>
+                <p class="field-help">Use 0 if paid in full</p>
+              </div>
+            </div>
+          </div>
+          <footer class="form-actions">
+            <span class="button button-danger-outline"><img src="{% static 'members/img/trash.svg' %}" alt="">Delete member</span>
+            <div class="action-buttons">
+              <span class="button button-secondary">Cancel</span>
+              <span class="button button-primary"><img src="{% static 'members/img/check.svg' %}" alt="">Save changes</span>
+            </div>
+          </footer>
+        </section>
+
+        <aside class="guidance">
+          <section class="membership-snapshot">
+            <div class="sidebar-eyebrow"><span>CURRENT MEMBERSHIP</span><img src="{% static 'members/img/profile.svg' %}" alt=""></div>
+            <h2>{{ object.name }}</h2>
+            <div class="snapshot-plan">
+              <span class="snapshot-status">{{ object.membership_status }}</span>
+              <span>{{ object.plan_duration }}</span>
+            </div>
+            <div class="snapshot-metrics">
+              <div><strong>{{ object.remaining_days }}</strong><span>Days remaining</span></div>
+              <div><strong>Rs {{ object.remaining_fee|floatformat:0 }}</strong><span>Remaining fee</span></div>
+              <div><strong>{{ object.plans_taken }}</strong><span>Plans taken</span></div>
+            </div>
+          </section>
+          <section class="guidance-card">
+            <h2 class="guide-heading"><img src="{% static 'members/img/guide.svg' %}" alt="">Update guide</h2>
+            <div class="guide-item"><span class="guide-step">01</span><div><h3>Record a payment</h3><p>Subtract the amount paid from the fee balance.</p></div></div>
+            <div class="guide-item"><span class="guide-step">02</span><div><h3>Renew a membership</h3><p>Select the new plan and update the remaining days for the new term.</p></div></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="confirmation-overlay">
+    <section class="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      {% if perms_lacking or protected %}
+        <div class="delete-warning">
+          <img src="{% static 'members/img/trash-warning.svg' %}" alt="">
+        </div>
+        <h1 id="delete-title">Unable to delete member</h1>
+        {% if perms_lacking %}
+          <p>Deleting this member would also delete related records that your account cannot remove.</p>
+          <ul>{{ perms_lacking|unordered_list }}</ul>
+        {% else %}
+          <p>This member has protected related records and cannot be deleted.</p>
+          <ul>{{ protected|unordered_list }}</ul>
+        {% endif %}
+        <div class="delete-actions">
+          <a class="button button-secondary" href="{% url 'admin:members_member_change' object.pk %}">Back to member</a>
+        </div>
+      {% else %}
+        <div class="delete-warning">
+          <img src="{% static 'members/img/trash-warning.svg' %}" alt="">
+        </div>
+        <div class="delete-copy">
+          <h1 id="delete-title">Delete this member?</h1>
+          <p>This permanently removes {{ object.name }}, including their membership history and remaining fee. This cannot be undone.</p>
+        </div>
+        <div class="deleted-member-summary">
+          <div>
+            <strong>{{ object.name }}</strong>
+            <span>{{ object.email }}</span>
+            <span>{{ object.phone }}</span>
+          </div>
+          <div class="deleted-balance">
+            <strong>Rs {{ object.remaining_fee|floatformat:0 }}</strong>
+            <span>Remaining fee</span>
+          </div>
+        </div>
+        <div class="dialog-divider"></div>
+        <form class="delete-actions" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="post" value="yes">
+          {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+          {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+          <a class="button button-secondary" href="{% url 'admin:members_member_change' object.pk %}">Cancel</a>
+          <button class="button button-danger" type="submit">Delete member</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

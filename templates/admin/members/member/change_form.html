@@ -1,0 +1,254 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if add %}Add{% else %}Edit{% endif %} member | Sync Gym</title>
+  <link rel="stylesheet" href="{% static 'members/member-forms.css' %}">
+  {{ media }}
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-nav">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark"><img src="{% static 'members/img/barbell.svg' %}" alt=""></span>
+        <span>Sync Gym</span>
+      </a>
+      <a class="nav-current" href="{% url 'dashboard' %}">
+        <img src="{% static 'members/img/grid.svg' %}" alt="">
+        Member log
+      </a>
+    </div>
+    <div class="owner-controls">
+      <img src="{% static 'members/img/lock.svg' %}" alt="">
+      <span>Owner workspace</span>
+      <a href="{% url 'admin:logout' %}" aria-label="Sign out">
+        <img src="{% static 'members/img/logout.svg' %}" alt="">
+      </a>
+    </div>
+  </header>
+
+  <main class="form-workspace">
+    <div class="form-heading">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="{% url 'dashboard' %}">
+          <img src="{% static 'members/img/back.svg' %}" alt="">
+          Member log
+        </a>
+        <img class="breadcrumb-separator" src="{% static 'members/img/separator.svg' %}" alt="">
+        <span>{% if add %}Add member{% else %}Edit member{% endif %}</span>
+      </nav>
+      <h1>{% if add %}Add member{% else %}Edit member{% endif %}</h1>
+      <p>
+        {% if add %}
+          Register a member, choose a plan, and record any remaining fees.
+        {% else %}
+          Update {{ original.name }}’s contact information, current plan, or remaining fee.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="form-layout">
+      <form class="member-form-card" method="post" id="{{ opts.model_name }}_form" novalidate>
+        {% csrf_token %}
+        {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+        {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+        {% with form=adminform.form %}
+          {% if form.non_field_errors %}
+            <div class="form-errors" role="alert">
+              {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+          {% endif %}
+          {% if errors and not form.non_field_errors %}
+            <div class="form-errors" role="alert">Please correct the errors below.</div>
+          {% endif %}
+
+          <section class="form-section member-details">
+            <div class="section-heading">
+              <span class="section-icon">
+                <img src="{% static 'members/img/user.svg' %}" alt="">
+              </span>
+              <div>
+                <h2>Member details</h2>
+                <p>Enter the member’s name and contact details.</p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="{{ form.name.id_for_label }}">Full name</label>
+              {{ form.name }}
+              {% for error in form.name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+
+            <div class="contact-section">
+              <p class="section-eyebrow">CONTACT DETAILS</p>
+              <div class="contact-fields">
+                <div class="field-group">
+                  <label for="{{ form.phone.id_for_label }}">Contact number</label>
+                  {{ form.phone }}
+                  {% for error in form.phone.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="field-group">
+                  <label for="{{ form.email.id_for_label }}">Email address</label>
+                  {{ form.email }}
+                  {% for error in form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section membership-details">
+            <div class="section-heading">
+              <span class="section-icon">
+                <img src="{% static 'members/img/calendar.svg' %}" alt="">
+              </span>
+              <div>
+                <h2>Membership plan and fees</h2>
+                <p>{% if add %}Choose a plan, then enter the days and fees remaining.{% else %}Update the plan when renewing, or adjust days and fees remaining.{% endif %}</p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>Membership plan</label>
+              <div class="plan-options">
+                {% for choice in form.plan_duration %}
+                  {% if choice.choice_label != "Select a plan" %}
+                    <label class="plan-option">
+                      {{ choice.tag }}
+                      {% if choice.data.selected %}
+                        <img class="selected-plan-icon" src="{% static 'members/img/selected-plan.svg' %}" alt="">
+                      {% endif %}
+                      <span>{{ choice.choice_label }}</span>
+                    </label>
+                  {% endif %}
+                {% endfor %}
+              </div>
+              {% for error in form.plan_duration.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+
+            <div class="membership-fields">
+              <div class="field-group">
+                <label for="{{ form.remaining_days.id_for_label }}">Remaining days</label>
+                <div class="input-with-suffix">
+                  {{ form.remaining_days }}
+                  <span>days</span>
+                </div>
+                <p class="field-help">Cannot exceed the selected plan’s length</p>
+                {% for error in form.remaining_days.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+              </div>
+              <div class="field-group">
+                <label for="{{ form.remaining_fee.id_for_label }}">Remaining fee</label>
+                <div class="input-with-prefix">
+                  <span>Rs</span>
+                  {{ form.remaining_fee }}
+                </div>
+                <p class="field-help">Use 0 if paid in full</p>
+                {% for error in form.remaining_fee.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+              </div>
+            </div>
+          </section>
+
+          <footer class="form-actions">
+            {% if add %}
+              <p>The new member will appear in the directory.</p>
+            {% else %}
+              <a class="button button-danger-outline" href="{% url 'admin:members_member_delete' original.pk %}">
+                <img src="{% static 'members/img/trash.svg' %}" alt="">
+                Delete member
+              </a>
+            {% endif %}
+            <div class="action-buttons">
+              <a class="button button-secondary" href="{% url 'dashboard' %}">Cancel</a>
+              <button class="button button-primary" type="submit" name="_save" value="Save">
+                {% if add %}
+                  <img src="{% static 'members/img/plus.svg' %}" alt="">
+                  Add member
+                {% else %}
+                  <img src="{% static 'members/img/check.svg' %}" alt="">
+                  Save changes
+                {% endif %}
+              </button>
+            </div>
+          </footer>
+        {% endwith %}
+      </form>
+
+      <aside class="guidance">
+        {% if add %}
+          <section class="guidance-highlight">
+            <div class="sidebar-eyebrow">
+              <span>REGISTRATION CHECKLIST</span>
+              <img src="{% static 'members/img/registration-file.svg' %}" alt="">
+            </div>
+            <h2>Before you save</h2>
+            <p>Have the member’s contact number and preferred plan ready.</p>
+          </section>
+          <section class="guidance-card">
+            <h2 class="guide-heading">
+              <img src="{% static 'members/img/guide.svg' %}" alt="">
+              Good to know
+            </h2>
+            <div class="guide-item">
+              <span class="guide-step">01</span>
+              <div>
+                <h3>Membership duration</h3>
+                <p>Choose 3 months, 6 months, or 1 year. Enter the days remaining in that plan.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-step">02</span>
+              <div>
+                <h3>Outstanding fees</h3>
+                <p>Enter only the unpaid amount, not the full membership price.</p>
+              </div>
+            </div>
+          </section>
+        {% else %}
+          <section class="membership-snapshot">
+            <div class="sidebar-eyebrow">
+              <span>CURRENT MEMBERSHIP</span>
+              <img src="{% static 'members/img/profile.svg' %}" alt="">
+            </div>
+            <h2>{{ original.name }}</h2>
+            <div class="snapshot-plan">
+              <span class="snapshot-status">{{ original.membership_status }}</span>
+              <span>
+                {% if original.plan_duration == "3 months" %}3-month plan
+                {% elif original.plan_duration == "6 months" %}6-month plan
+                {% elif original.plan_duration == "1 year" %}1-year plan
+                {% else %}{{ original.plan_duration }}{% endif %}
+              </span>
+            </div>
+            <div class="snapshot-metrics">
+              <div><strong>{{ original.remaining_days }}</strong><span>Days remaining</span></div>
+              <div><strong>Rs {{ original.remaining_fee|floatformat:0 }}</strong><span>Remaining fee</span></div>
+              <div><strong>{{ original.plans_taken }}</strong><span>Plans taken</span></div>
+            </div>
+          </section>
+          <section class="guidance-card">
+            <h2 class="guide-heading">
+              <img src="{% static 'members/img/guide.svg' %}" alt="">
+              Update guide
+            </h2>
+            <div class="guide-item">
+              <span class="guide-step">01</span>
+              <div>
+                <h3>Record a payment</h3>
+                <p>Subtract the amount paid from the fee balance.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-step">02</span>
+              <div>
+                <h3>Renew a membership</h3>
+                <p>Select the new plan and update the remaining days for the new term.</p>
+              </div>
+            </div>
+          </section>
+        {% endif %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

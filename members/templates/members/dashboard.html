@@ -1,0 +1,187 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Member log | Sync Gym</title>
+  <link rel="stylesheet" href="{% static 'members/dashboard.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-nav">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark"><img src="{% static 'members/img/barbell.svg' %}" alt=""></span>
+        <span>Sync Gym</span>
+      </a>
+      <span class="nav-current">
+        <img src="{% static 'members/img/grid.svg' %}" alt="">
+        Member log
+      </span>
+    </div>
+    <div class="owner-controls">
+      <img src="{% static 'members/img/lock.svg' %}" alt="">
+      <span>Owner workspace</span>
+      <a href="{% url 'admin:logout' %}" aria-label="Sign out">
+        <img src="{% static 'members/img/logout.svg' %}" alt="">
+      </a>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">OPERATIONS / 01</p>
+        <h1>Member log</h1>
+        <p class="subtitle">Manage memberships, track remaining days, and collect outstanding fees.</p>
+      </div>
+      <div class="page-actions">
+        <a class="button button-secondary" href="{% url 'export_members' %}">
+          <img src="{% static 'members/img/download.svg' %}" alt="">
+          Export to Excel
+        </a>
+        <a class="button button-primary" href="{% url 'admin:members_member_add' %}">
+          <img src="{% static 'members/img/plus.svg' %}" alt="">
+          Add member
+        </a>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Gym-wide summary">
+      <article class="metric-card metric-primary">
+        <img class="metric-decoration" src="{% static 'members/img/group.svg' %}" alt="">
+        <div class="metric-label">
+          <span>Total members</span>
+          <span class="metric-icon"><img src="{% static 'members/img/users.svg' %}" alt=""></span>
+        </div>
+        <p class="metric-value">{{ total_members|stringformat:"02d" }}</p>
+        <p class="metric-note">{{ active_members }} active · {{ expired_members }} expired</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">
+          <span>Total money remaining</span>
+          <span class="metric-icon"><img src="{% static 'members/img/wallet.svg' %}" alt=""></span>
+        </div>
+        <p class="metric-value">Rs {{ total_fees|floatformat:0 }}</p>
+        <p class="metric-note">Across {{ unpaid_memberships }} unpaid memberships</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">
+          <span>Memberships taken</span>
+          <span class="metric-icon"><img src="{% static 'members/img/membership-passes.svg' %}" alt=""></span>
+        </div>
+        <p class="metric-value">{{ memberships_taken|stringformat:"02d" }}</p>
+        <p class="metric-note">All plans purchased to date</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">
+          <span>Expiring soon</span>
+          <span class="metric-icon"><img src="{% static 'members/img/clock.svg' %}" alt=""></span>
+        </div>
+        <p class="metric-value">{{ expiring_members|stringformat:"02d" }}</p>
+        <p class="metric-note">Memberships ending within 7 days</p>
+      </article>
+    </section>
+
+    <section class="directory">
+      <div class="directory-controls">
+        <div class="directory-heading">
+          <h2>Member directory</h2>
+          <span class="record-badge">{{ record_count }} record{{ record_count|pluralize }}</span>
+        </div>
+        <div class="directory-toolbar">
+          <form class="search-form" method="get">
+            <label class="sr-only" for="member-search">Search members</label>
+            <img src="{% static 'members/img/search.svg' %}" alt="">
+            <input id="member-search" name="q" value="{{ query }}" placeholder="Search by name, email, or phone">
+            {% if current_filter != "all" %}
+              <input type="hidden" name="filter" value="{{ current_filter }}">
+            {% endif %}
+          </form>
+          <nav class="filters" aria-label="Filter members">
+            <a class="{% if current_filter == 'all' %}selected{% endif %}" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}filter=all">All members</a>
+            <a class="{% if current_filter == 'expiring' %}selected{% endif %}" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}filter=expiring">Expiring soon</a>
+            <a class="{% if current_filter == 'pending' %}selected{% endif %}" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}filter=pending">Pending fees</a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="member-col">Member <img src="{% static 'members/img/sort.svg' %}" alt=""></th>
+              <th>Contact no.</th>
+              <th>Plan duration</th>
+              <th>Days left</th>
+              <th>Remaining fee</th>
+              <th>Plans taken</th>
+              <th>Status</th>
+              <th class="action-col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for member in page_obj %}
+              <tr>
+                <td class="member-cell">
+                  <strong>{{ member.name }}</strong>
+                  <span>{{ member.email }}</span>
+                </td>
+                <td>{{ member.phone|default:"—" }}</td>
+                <td>{{ member.plan_duration|default:"—" }}</td>
+                <td class="{% if member.membership_status == 'Expiring soon' %}days-warning{% endif %}">{{ member.remaining_days }}</td>
+                <td class="{% if not member.remaining_fee %}muted-value{% endif %}">Rs {{ member.remaining_fee|floatformat:0 }}</td>
+                <td>{{ member.plans_taken }}</td>
+                <td><span class="status status-{{ member.membership_status|slugify }}">{{ member.membership_status }}</span></td>
+                <td class="action-cell">
+                  <a href="{% url 'admin:members_member_change' member.pk %}">
+                    <img src="{% static 'members/img/edit.svg' %}" alt="">
+                    Edit
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td class="empty-state" colspan="8">
+                  {% if query or current_filter != "all" %}
+                    No members match these filters.
+                  {% else %}
+                    No members yet. Add a member to start your directory.
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="directory-footer">
+        <p>
+          {% if record_count %}
+            Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ record_count }} members
+          {% else %}
+            Showing 0 members
+          {% endif %}
+        </p>
+        <nav class="pagination" aria-label="Pagination">
+          {% if page_obj.has_previous %}
+            <a href="?q={{ query|urlencode }}&amp;filter={{ current_filter }}&amp;page={{ page_obj.previous_page_number }}" aria-label="Previous page">
+              <img src="{% static 'members/img/left.svg' %}" alt="">
+            </a>
+          {% else %}
+            <span class="disabled" aria-hidden="true"><img src="{% static 'members/img/left.svg' %}" alt=""></span>
+          {% endif %}
+          <span class="page-current">{{ page_obj.number }}</span>
+          {% if page_obj.has_next %}
+            <a href="?q={{ query|urlencode }}&amp;filter={{ current_filter }}&amp;page={{ page_obj.next_page_number }}" aria-label="Next page">
+              <img src="{% static 'members/img/right.svg' %}" alt="">
+            </a>
+          {% else %}
+            <span class="disabled" aria-hidden="true"><img src="{% static 'members/img/right.svg' %}" alt=""></span>
+          {% endif %}
+        </nav>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>
